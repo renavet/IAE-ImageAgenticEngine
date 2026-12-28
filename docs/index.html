@@ -7,7 +7,8 @@
 <meta name="description" content="An open-source layered design editor that an AI agent and a person use on the same file. Real photos, real type, vector output, no invented pixels.">
 <meta property="og:title" content="Image Agentic Engine">
 <meta property="og:description" content="Design, one layer at a time. An AI agent and a person on the same layered file.">
-<meta property="og:image" content="assets/og.png">
+<meta property="og:image" content="https://renavet.github.io/IAE-ImageAgenticEngine/assets/og.png">
+<link rel="canonical" href="https://renavet.github.io/IAE-ImageAgenticEngine/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon.png" type="image/png">
@@ -165,7 +166,7 @@ footer nav { display: flex; gap: 1.5rem; }
       <a href="#how"><span lang="en">How it works</span><span lang="it">Come funziona</span></a>
       <a href="#motion"><span lang="en">Motion</span><span lang="it">Video</span></a>
       <a href="#install"><span lang="en">Install</span><span lang="it">Installa</span></a>
-      <a href="https://github.com/" id="gh">GitHub</a>
+      <a href="https://github.com/renavet/IAE-ImageAgenticEngine" id="gh">GitHub</a>
     </nav>
     <div class="langs" role="group" aria-label="Language / Lingua">
       <button type="button" data-set="en" aria-pressed="true">EN</button>
@@ -185,7 +186,7 @@ footer nav { display: flex; gap: 1.5rem; }
           <span lang="it">Un editor open source in cui un agente AI e una persona lavorano sullo stesso file a livelli. Foto vere, testo vero, uscita vettoriale. Nessun pixel inventato.</span>
         </p>
         <div class="actions">
-          <a class="btn solid" href="https://github.com/" id="gh2"><span lang="en">Get it on GitHub</span><span lang="it">Scaricalo da GitHub</span></a>
+          <a class="btn solid" href="https://github.com/renavet/IAE-ImageAgenticEngine" id="gh2"><span lang="en">Get it on GitHub</span><span lang="it">Scaricalo da GitHub</span></a>
           <a class="btn line" href="#how"><span lang="en">See how it works</span><span lang="it">Guarda come funziona</span></a>
         </div>
       </div>
@@ -327,8 +328,8 @@ footer nav { display: flex; gap: 1.5rem; }
           </p>
         </div>
         <div>
-<pre>git clone https://github.com/&lt;you&gt;/image-agentic-engine
-cd image-agentic-engine
+<pre>git clone https://github.com/renavet/IAE-ImageAgenticEngine
+cd IAE-ImageAgenticEngine
 python -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -e ".[all]"
 python -m engine.server --project my.iae</pre>
@@ -347,12 +348,15 @@ claude mcp add iae -- .venv/bin/python -m engine.mcp_server</pre>
       <span lang="it">Ogni immagine di questa pagina è stata fatta dall'engine, con <code>tools/build_site.py</code>.</span>
     </p>
     <nav>
-      <a href="https://github.com/" id="gh3">GitHub</a>
+      <a href="https://github.com/renavet/IAE-ImageAgenticEngine" id="gh3">GitHub</a>
       <a href="assets/poster.pdf"><span lang="en">Poster PDF</span><span lang="it">Poster in PDF</span></a>
     </nav>
   </div>
 </footer>
 
+<!-- layers:start -->
+<script id="layers-data" type="application/json">[{"id": "texture1", "name": "grana", "type": "image", "blend": "multiply", "src": "assets/layer-0-texture1.png"}, {"id": "ellipse1", "name": "ciano", "type": "shape", "blend": "multiply", "src": "assets/layer-1-ellipse1.png"}, {"id": "ellipse2", "name": "magenta", "type": "shape", "blend": "multiply", "src": "assets/layer-2-ellipse2.png"}, {"id": "ellipse3", "name": "giallo", "type": "shape", "blend": "multiply", "src": "assets/layer-3-ellipse3.png"}, {"id": "text1", "name": "titolo", "type": "text", "blend": "normal", "src": "assets/layer-4-text1.png"}, {"id": "text2", "name": "firma", "type": "text", "blend": "normal", "src": "assets/layer-5-text2.png"}, {"id": "path1", "name": "segni di taglio", "type": "path", "blend": "normal", "src": "assets/layer-6-path1.png"}]</script>
+<!-- layers:end -->
 <script>
 (() => {
   // lingua: scelta salvata, altrimenti quella del browser
@@ -374,12 +378,12 @@ claude mcp add iae -- .venv/bin/python -m engine.mcp_server</pre>
     const repo = location.pathname.split("/").filter(Boolean)[0] || "image-agentic-engine";
     const url = `https://github.com/${m[1]}/${repo}`;
     ["gh", "gh2", "gh3"].forEach((id) => { const a = document.getElementById(id); if (a) a.href = url; });
-    document.querySelectorAll("pre").forEach((p) => { p.innerHTML = p.innerHTML.replace("https://github.com/&lt;you&gt;/image-agentic-engine", url); });
   }
 
-  // i piani del poster: un livello per piano, con id e modo di fusione veri (da layers.json)
+  // i piani del poster: un livello per piano, con id e modo di fusione veri (scritti qui da tools/build_site.py,
+  // così la pagina funziona anche aperta come file, senza server)
   const scene = document.getElementById("scene");
-  fetch("assets/layers.json").then((r) => r.json()).then((layers) => {
+  Promise.resolve().then(() => JSON.parse(document.getElementById("layers-data").textContent)).then((layers) => {
     // la carta: fondo del documento più la sua grana (il primo livello)
     const grain = layers[0] && layers[0].id.startsWith("texture") ? layers.shift() : null;
     const paper = document.createElement("div");

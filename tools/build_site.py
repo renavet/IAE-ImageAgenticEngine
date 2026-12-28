@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -109,6 +110,13 @@ def main(gui: bool = False):
     full.resize((450, 600), Image.LANCZOS).save(OUT / "poster-small.png")
     layers = layer_pngs(p)
     (OUT / "layers.json").write_text(json.dumps(layers, ensure_ascii=False, indent=1), encoding="utf-8")
+    # i dati dei livelli vanno anche dentro la pagina: aperta come file (senza server) fetch() non funziona
+    page = ROOT / "docs" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    block = ('<!-- layers:start -->\n<script id="layers-data" type="application/json">'
+             + json.dumps(layers, ensure_ascii=False) + "</script>\n<!-- layers:end -->")
+    html = re.sub(r"<!-- layers:start -->.*?<!-- layers:end -->", lambda _: block, html, flags=re.S)
+    page.write_text(html, encoding="utf-8")
     export(p, str(OUT / "poster.pdf"))
 
     # 2. l'occhio del grafico: prima (3 px fuori) e dopo la correzione proposta da `eye`

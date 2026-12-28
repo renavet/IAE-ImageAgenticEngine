@@ -7,7 +7,7 @@
 
 <p align="center">
 <b>Design, one layer at a time.</b> · <b>Il design, un livello alla volta.</b><br>
-<a href="docs/index.html">Website / Sito</a> ·
+<a href="https://renavet.github.io/IAE-ImageAgenticEngine/">Website / Sito</a> ·
 <a href="docs/OPERAZIONI.md">Operations / Operazioni</a> ·
 <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -55,7 +55,7 @@ optional, always declared in the file, and never needed for the core workflow.
 Python 3.10+ on Linux, macOS or Windows.
 
 ```bash
-git clone <this repo> image-agentic-engine && cd image-agentic-engine
+git clone https://github.com/renavet/IAE-ImageAgenticEngine.git && cd IAE-ImageAgenticEngine
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[all,dev]"        # or just: pip install -e .
@@ -92,7 +92,7 @@ HTTP server, so the GUI and the agent edit the same document and you see the age
 Claude Code:
 
 ```bash
-claude mcp add iae -- /path/to/image-agentic-engine/.venv/bin/python -m engine.mcp_server
+claude mcp add iae -- /path/to/IAE-ImageAgenticEngine/.venv/bin/python -m engine.mcp_server
 ```
 
 Claude Desktop or any MCP client:
@@ -194,7 +194,7 @@ facoltativo, sempre dichiarato nel file, e non serve al flusso principale.
 Python 3.10+ su Linux, macOS o Windows.
 
 ```bash
-git clone <questo repo> image-agentic-engine && cd image-agentic-engine
+git clone https://github.com/renavet/IAE-ImageAgenticEngine.git && cd IAE-ImageAgenticEngine
 python -m venv .venv
 source .venv/bin/activate          # fish: source .venv/bin/activate.fish · Windows: .venv\Scripts\activate
 pip install -e ".[all,dev]"        # oppure solo: pip install -e .
@@ -237,7 +237,7 @@ HTTP, quindi GUI e agente lavorano sullo stesso documento e vedi le modifiche de
 Claude Code:
 
 ```bash
-claude mcp add iae -- ~/image-agentic-engine/.venv/bin/python -m engine.mcp_server
+claude mcp add iae -- ~/IAE-ImageAgenticEngine/.venv/bin/python -m engine.mcp_server
 ```
 
 App desktop di Claude (Impostazioni → Sviluppatore → Modifica configurazione) o qualunque client MCP:

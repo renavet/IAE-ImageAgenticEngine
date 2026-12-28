@@ -20,6 +20,10 @@ dependencies = [
   "skia-python",
 ]
 
+[project.urls]
+Homepage = "https://renavet.github.io/IAE-ImageAgenticEngine/"
+Repository = "https://github.com/renavet/IAE-ImageAgenticEngine"
+
 [project.optional-dependencies]
 # scontorno del soggetto (cutout_subject): scarica anche il suo modello al primo uso
 cutout = ["rembg[cpu]"]
