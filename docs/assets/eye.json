@@ -1,0 +1,18 @@
+{
+ "near_misses": [
+  {
+   "axis": "x",
+   "edge": "left",
+   "a": "text1",
+   "b": "text2",
+   "off_px": 3,
+   "fix": {
+    "op": "move_layer",
+    "params": {
+     "layer_id": "text2",
+     "dx": -3
+    }
+   }
+  }
+ ]
+}

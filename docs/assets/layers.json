@@ -1,0 +1,51 @@
+[
+ {
+  "id": "texture1",
+  "name": "grana",
+  "type": "image",
+  "blend": "multiply",
+  "src": "assets/layer-0-texture1.png"
+ },
+ {
+  "id": "ellipse1",
+  "name": "ciano",
+  "type": "shape",
+  "blend": "multiply",
+  "src": "assets/layer-1-ellipse1.png"
+ },
+ {
+  "id": "ellipse2",
+  "name": "magenta",
+  "type": "shape",
+  "blend": "multiply",
+  "src": "assets/layer-2-ellipse2.png"
+ },
+ {
+  "id": "ellipse3",
+  "name": "giallo",
+  "type": "shape",
+  "blend": "multiply",
+  "src": "assets/layer-3-ellipse3.png"
+ },
+ {
+  "id": "text1",
+  "name": "titolo",
+  "type": "text",
+  "blend": "normal",
+  "src": "assets/layer-4-text1.png"
+ },
+ {
+  "id": "text2",
+  "name": "firma",
+  "type": "text",
+  "blend": "normal",
+  "src": "assets/layer-5-text2.png"
+ },
+ {
+  "id": "path1",
+  "name": "segni di taglio",
+  "type": "path",
+  "blend": "normal",
+  "src": "assets/layer-6-path1.png"
+ }
+]

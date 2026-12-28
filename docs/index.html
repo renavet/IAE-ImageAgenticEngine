@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Agentic Engine: design, one layer at a time</title>
+<meta name="description" content="An open-source layered design editor that an AI agent and a person use on the same file. Real photos, real type, vector output, no invented pixels.">
+<meta property="og:title" content="Image Agentic Engine">
+<meta property="og:description" content="Design, one layer at a time. An AI agent and a person on the same layered file.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<style>
+@font-face { font-family: "Anton"; src: url(assets/fonts/anton-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Archivo"; font-weight: 400; src: url(assets/fonts/archivo-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Archivo"; font-weight: 600; src: url(assets/fonts/archivo-latin-600-normal.woff2) format("woff2"); font-display: swap; }
+
+:root {
+  --paper: #FFFFFF;
+  --ink: #1D1D1B;          /* nero di registro, come nel poster */
+  --ink-soft: #5A5A56;
+  --rule: #DADAD4;
+  --cyan: #00A0E3;
+  --magenta: #E5007D;
+  --yellow: #FFED00;
+  --measure: 34rem;
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  overflow-x: hidden;
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 1.125rem/1.55 "Archivo", system-ui, sans-serif;
+  font-kerning: normal;
+}
+img, video { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { text-decoration-color: var(--magenta); }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+/* lingua: si vede solo quella scelta (senza JS resta l'inglese) */
+body [lang="it"] { display: none; }
+html[data-lang="it"] body [lang="it"] { display: revert; }
+html[data-lang="it"] body [lang="en"] { display: none; }
+
+.wrap { max-width: 78rem; margin: 0 auto; padding: 0 var(--gutter); }
+
+/* ------------------------------------------------ testata */
+.top { display: flex; align-items: center; gap: 1.5rem; padding: 1.1rem 0; }
+.mark { display: flex; align-items: center; gap: .6rem; font-weight: 600; text-decoration: none; }
+.mark img { width: 28px; height: 28px; }
+.top nav { display: flex; gap: 1.4rem; margin-left: auto; font-size: 1rem; }
+.top nav a { text-decoration: none; }
+.top nav a:hover { text-decoration: underline; text-decoration-color: var(--magenta); }
+.langs { display: flex; border: 1px solid var(--ink); border-radius: 999px; overflow: hidden; }
+.langs button { font: 600 .875rem/1 "Archivo", sans-serif; color: var(--ink); background: none; border: 0;
+  padding: .45rem .75rem; cursor: pointer; }
+.langs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* ------------------------------------------------ apertura: il poster smontato nei suoi livelli */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: var(--gutter); align-items: center; padding: clamp(2rem, 6vw, 5rem) 0 clamp(3rem, 8vw, 7rem); }
+/* segni di taglio: la pagina come un foglio in tipografia */
+.hero::before, .hero::after { content: ""; position: absolute; width: 22px; height: 22px; pointer-events: none; }
+.hero::before { top: 0; left: calc(-1 * var(--gutter) / 2); border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); }
+.hero::after { bottom: 0; right: calc(-1 * var(--gutter) / 2); border-bottom: 1px solid var(--ink); border-right: 1px solid var(--ink); }
+
+h1, h2 { font-family: "Anton", Impact, sans-serif; font-weight: 400; letter-spacing: -.005em; margin: 0; }
+h1 { font-size: clamp(3.2rem, 7.6vw, 7rem); line-height: 1.02; }
+h2 { font-size: clamp(2.25rem, 4.6vw, 3.75rem); line-height: 1; margin-bottom: 1.25rem; }
+h3 { font-size: 1.125rem; font-weight: 600; margin: 0 0 .25rem; }
+.lede { font-size: clamp(1.15rem, 1.6vw, 1.35rem); max-width: var(--measure); margin: 1.6rem 0 2rem; }
+p { max-width: var(--measure); }
+
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.btn { display: inline-block; font: 600 1rem/1 "Archivo", sans-serif; padding: .95rem 1.3rem; border-radius: 4px;
+  border: 1.5px solid var(--ink); text-decoration: none; }
+.btn.solid { background: var(--ink); color: var(--paper); }
+.btn.solid:hover { background: var(--magenta); border-color: var(--magenta); }
+.btn.line:hover { background: var(--yellow); }
+
+.stage { display: grid; justify-items: center; gap: 1.25rem; }
+.stage .toggle { position: relative; z-index: 2; }
+.stack { position: relative; width: min(420px, 78vw); aspect-ratio: 3 / 4; perspective: 4000px; margin-top: 3rem; }
+.scene { position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: translate3d(0, 26%, 0) rotateX(60deg) rotateZ(-40deg) scale(.6); pointer-events: none;
+  transition: transform .9s cubic-bezier(.2, .75, .2, 1); }
+.plane { position: absolute; inset: 0; transform-style: preserve-3d;
+  outline: 1.5px solid rgba(29, 29, 27, .28); outline-offset: -1px;
+  transform: translateZ(calc(var(--i) * 62px)); transition: transform .9s cubic-bezier(.2, .75, .2, 1); }
+.plane img { width: 100%; height: 100%; }
+.plane.paper { background: var(--paper); box-shadow: 0 0 0 1px var(--rule), 0 30px 60px -20px rgba(29, 29, 27, .35); }
+.plane .tag { position: absolute; left: 100%; top: 0; padding-left: 14px; white-space: nowrap; font-size: 1.55rem;
+  transform-origin: left top; transform: rotateZ(40deg) rotateX(-60deg);
+  font: 600 .85rem/1 "Archivo", sans-serif; color: var(--ink); transition: opacity .4s; }
+.plane .tag::before { content: ""; display: inline-block; width: 40px; height: 2px; background: var(--ink);
+  vertical-align: middle; margin-right: 10px; }
+.stack.composed .plane { outline-color: transparent; }
+.plane .tag span { font-weight: 400; color: var(--ink-soft); }
+.composite { position: absolute; inset: 0; opacity: 0; transition: opacity .35s .55s; box-shadow: 0 0 0 1px var(--rule), 0 24px 48px -24px rgba(29,29,27,.3); }
+.stack.composed .scene { transform: none; }
+.stack.composed .plane { transform: none; }
+.stack.composed .tag { opacity: 0; }
+.stack.composed .composite { opacity: 1; }
+.toggle { font: 600 .95rem/1 "Archivo", sans-serif; background: none; border: 0; border-bottom: 1.5px solid var(--ink);
+  padding: .3rem 0; cursor: pointer; color: var(--ink); }
+.toggle:hover { border-color: var(--magenta); }
+
+/* ------------------------------------------------ sezioni */
+section { padding: clamp(3.5rem, 8vw, 7rem) 0; border-top: 1px solid var(--rule); }
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gutter); align-items: start; }
+.split.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+figure { margin: 0; }
+figcaption { font-size: .9rem; color: var(--ink-soft); margin-top: .6rem; max-width: var(--measure); }
+.shot { border: 1px solid var(--rule); }
+
+pre { margin: 1.5rem 0 0; padding: 1.2rem 1.3rem; background: #F3F3EF; border-left: 3px solid var(--cyan);
+  overflow-x: auto; font: 400 .88rem/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: .92em; }
+.k { color: var(--magenta); }
+.s { color: #0071A4; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+.pair figure { position: relative; }
+.finding { margin-top: 1.5rem; padding-left: 1rem; border-left: 3px solid var(--magenta); }
+.finding p { margin: 0; }
+
+.caps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.2rem var(--gutter); margin-top: 2.5rem; }
+.caps p { margin: 0; color: var(--ink-soft); font-size: 1rem; }
+
+.motion { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--gutter); align-items: center; margin-top: 2rem; }
+.motion video { width: 100%; max-width: 360px; border: 1px solid var(--rule); }
+
+footer { border-top: 1px solid var(--ink); padding: 2.5rem 0 3.5rem; font-size: .95rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: baseline; }
+footer p { margin: 0; color: var(--ink-soft); }
+footer nav { display: flex; gap: 1.5rem; }
+
+@media (max-width: 900px) {
+  .hero, .split, .split.flip, .motion { grid-template-columns: minmax(0, 1fr); }
+  .split.flip > :first-child { order: 2; }
+  .caps { grid-template-columns: 1fr 1fr; }
+  .top nav { display: none; }
+  .langs { margin-left: auto; }
+  .stage { padding-top: 9rem; }
+  .stack { width: min(340px, 64vw); margin: 0 22vw 0 0; }
+}
+@media (max-width: 560px) {
+  .caps, .pair { grid-template-columns: 1fr; }
+  .stack { margin-right: 24vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene, .plane, .composite, .tag { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="#"><img src="assets/favicon.svg" alt="" width="28" height="28">Image Agentic Engine</a>
+    <nav>
+      <a href="#how"><span lang="en">How it works</span><span lang="it">Come funziona</span></a>
+      <a href="#motion"><span lang="en">Motion</span><span lang="it">Video</span></a>
+      <a href="#install"><span lang="en">Install</span><span lang="it">Installa</span></a>
+      <a href="https://github.com/" id="gh">GitHub</a>
+    </nav>
+    <div class="langs" role="group" aria-label="Language / Lingua">
+      <button type="button" data-set="en" aria-pressed="true">EN</button>
+      <button type="button" data-set="it" aria-pressed="false">IT</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <h1>
+          <span lang="en">Design,<br>one layer<br>at a time.</span>
+          <span lang="it">Il design,<br>un livello<br>alla volta.</span>
+        </h1>
+        <p class="lede">
+          <span lang="en">An open-source editor where an AI agent and a person work on the same layered file. Real photos, real type, vector output. No invented pixels.</span>
+          <span lang="it">Un editor open source in cui un agente AI e una persona lavorano sullo stesso file a livelli. Foto vere, testo vero, uscita vettoriale. Nessun pixel inventato.</span>
+        </p>
+        <div class="actions">
+          <a class="btn solid" href="https://github.com/" id="gh2"><span lang="en">Get it on GitHub</span><span lang="it">Scaricalo da GitHub</span></a>
+          <a class="btn line" href="#how"><span lang="en">See how it works</span><span lang="it">Guarda come funziona</span></a>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stack" id="stack" aria-describedby="stack-desc">
+          <div class="scene" id="scene"></div>
+          <img class="composite" src="assets/poster-small.png" width="450" height="600"
+               alt="Poster with cyan, magenta and yellow circles overprinting, and the title Layer by layer">
+        </div>
+        <p id="stack-desc" class="sr" hidden>
+          The poster above was made by the engine. Each plane is one of its layers, with its id and blend mode.
+        </p>
+        <button class="toggle" id="toggle" type="button" aria-pressed="false">
+          <span lang="en">Compose the layers</span><span lang="it">Componi i livelli</span>
+        </button>
+      </div>
+    </div>
+
+    <section id="how">
+      <div class="split">
+        <div>
+          <h2><span lang="en">Two hands, one file</span><span lang="it">Due mani, un file</span></h2>
+          <p>
+            <span lang="en">The agent works through MCP: every change is a named operation on a layer, validated, undoable and logged with who made it. You open the same document in the browser and move, retype or recolour anything. The agent sees your changes and keeps them.</span>
+            <span lang="it">L'agente lavora via MCP: ogni modifica è un'operazione con un nome su un livello, validata, annullabile e registrata con chi l'ha fatta. Tu apri lo stesso documento nel browser e sposti, riscrivi o ricolori qualunque cosa. L'agente vede le tue modifiche e le rispetta.</span>
+          </p>
+<pre><span class="k">batch</span>([
+  {<span class="s">"op"</span>: <span class="s">"add_shape"</span>,
+   <span class="s">"params"</span>: {<span class="s">"shape"</span>: <span class="s">"ellipse"</span>, <span class="s">"fill"</span>: <span class="s">"#00A0E3"</span>}},
+  {<span class="s">"op"</span>: <span class="s">"update_layer"</span>,
+   <span class="s">"params"</span>: {<span class="s">"layer_id"</span>: <span class="s">"$0.layer_id"</span>,
+              <span class="s">"patch"</span>: {<span class="s">"blend"</span>: <span class="s">"multiply"</span>}}},
+  {<span class="s">"op"</span>: <span class="s">"add_text"</span>,
+   <span class="s">"params"</span>: {<span class="s">"text"</span>: <span class="s">"LAYER\nBY LAYER"</span>, <span class="s">"size"</span>: 196}}
+])</pre>
+        </div>
+        <figure>
+          <img class="shot" src="assets/gui.jpg" width="1440" height="900" loading="lazy"
+               alt="The editor in the browser: layer list on the left, the poster in the middle, properties of the selected title on the right">
+          <figcaption>
+            <span lang="en">The browser editor with the poster open and the title selected.</span>
+            <span lang="it">L'editor nel browser con il poster aperto e il titolo selezionato.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <div class="split flip">
+        <div>
+          <div class="pair">
+            <figure>
+              <img src="assets/look-before.jpg" loading="lazy" alt="Detail of the poster with layer labels; the signature is outlined in red">
+              <figcaption><span lang="en">Before</span><span lang="it">Prima</span></figcaption>
+            </figure>
+            <figure>
+              <img src="assets/look-after.jpg" loading="lazy" alt="The same detail after the fix, with the signature aligned to the title">
+              <figcaption><span lang="en">After</span><span lang="it">Dopo</span></figcaption>
+            </figure>
+          </div>
+        </div>
+        <div>
+          <h2><span lang="en">It checks like a designer</span><span lang="it">Controlla come un grafico</span></h2>
+          <p>
+            <span lang="en">Amateur layouts give themselves away in a few pixels. The engine measures the ink, not the text box, and reports what an experienced designer would fix, with the exact move.</span>
+            <span lang="it">Un'impaginazione amatoriale si tradisce in pochi pixel. L'engine misura l'inchiostro, non la scatola del testo, e segnala quello che un grafico esperto correggerebbe, con lo spostamento esatto.</span>
+          </p>
+          <div class="finding">
+            <p>
+              <span lang="en"><code>text2</code> is 3 px off the left edge of <code>text1</code>. Fix: <code>move_layer dx=-3</code>.</span>
+              <span lang="it"><code>text2</code> è fuori di 3 px dal bordo sinistro di <code>text1</code>. Correzione: <code>move_layer dx=-3</code>.</span>
+            </p>
+          </div>
+          <p>
+            <span lang="en">Also checked: uneven spacing and margins, too many type sizes, text that touches or overlaps, visual balance, contrast.</span>
+            <span lang="it">Si controllano anche spaziature e margini irregolari, troppe dimensioni di testo, testi che si toccano o si sovrappongono, equilibrio e contrasto.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span lang="en">Everything stays a layer</span><span lang="it">Tutto resta un livello</span></h2>
+      <div class="caps">
+        <div>
+          <h3><span lang="en">Type</span><span lang="it">Tipografia</span></h3>
+          <p><span lang="en">Styles, outlines, text on a curve, automatic fitting for long names in a series.</span><span lang="it">Stili, contorni, testo su curva, adattamento automatico dei nomi lunghi in una serie.</span></p>
+        </div>
+        <div>
+          <h3><span lang="en">Shapes and paths</span><span lang="it">Forme e tracciati</span></h3>
+          <p><span lang="en">Pen paths, boolean operations, repeats and symmetry, photo-to-vector tracing.</span><span lang="it">Tracciati a penna, operazioni booleane, ripetizioni e simmetrie, vettorializzazione delle foto.</span></p>
+        </div>
+        <div>
+          <h3><span lang="en">Photos</span><span lang="it">Foto</span></h3>
+          <p><span lang="en">Subject cutout, curves, healing and clone without generated pixels, perspective correction.</span><span lang="it">Scontorno, curve, correttivo e timbro senza pixel generati, correzione della prospettiva.</span></p>
+        </div>
+        <div>
+          <h3><span lang="en">Structure</span><span lang="it">Struttura</span></h3>
+          <p><span lang="en">Groups, artboards and reusable components that update everywhere at once.</span><span lang="it">Gruppi, tavole e componenti riutilizzabili che si aggiornano ovunque insieme.</span></p>
+        </div>
+        <div>
+          <h3><span lang="en">Print</span><span lang="it">Stampa</span></h3>
+          <p><span lang="en">Vector PDF and SVG, sizes in millimetres, bleed, crop marks, CMYK.</span><span lang="it">PDF e SVG vettoriali, misure in millimetri, abbondanza, segni di taglio, CMYK.</span></p>
+        </div>
+        <div>
+          <h3><span lang="en">Your choice of AI</span><span lang="it">L'AI che preferisci</span></h3>
+          <p><span lang="en">Any MCP client drives it. Generative fill is optional, local first, and always declared in the file.</span><span lang="it">Lo guida qualunque client MCP. Il generativo è facoltativo, prima di tutto locale, e sempre dichiarato nel file.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="motion">
+      <h2><span lang="en">The same layers, moving</span><span lang="it">Gli stessi livelli, in movimento</span></h2>
+      <p>
+        <span lang="en">Add a timeline and the document is also a video: keyframes with easing, ready-made entrances, staggered sequences. Export to MP4, WebM, GIF or transparent MOV.</span>
+        <span lang="it">Aggiungi una timeline e il documento è anche un video: keyframe con easing, ingressi pronti, sequenze a cascata. Export in MP4, WebM, GIF o MOV trasparente.</span>
+      </p>
+      <div class="motion">
+        <video id="motionVideo" src="assets/poster-motion.mp4" width="540" height="720" muted loop playsinline controls preload="metadata"
+               poster="assets/poster-small.png" aria-label="The poster assembling itself: circles pop in, then the title and the signature"></video>
+        <figure>
+          <img src="assets/filmstrip.jpg" alt="Eight frames of the animation, from the empty page to the finished poster">
+          <figcaption>
+            <span lang="en">The agent checks timing on a filmstrip before exporting.</span>
+            <span lang="it">L'agente controlla i tempi su un foglio di fotogrammi prima di esportare.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="split">
+        <div>
+          <h2><span lang="en">Run it on your computer</span><span lang="it">Fallo girare sul tuo computer</span></h2>
+          <p>
+            <span lang="en">Python 3.10 or newer, on Linux, macOS or Windows. Everything stays on your machine.</span>
+            <span lang="it">Python 3.10 o più recente, su Linux, macOS o Windows. Tutto resta sul tuo computer.</span>
+          </p>
+        </div>
+        <div>
+<pre>git clone https://github.com/&lt;you&gt;/image-agentic-engine
+cd image-agentic-engine
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e ".[all]"
+python -m engine.server --project my.iae</pre>
+<pre><span class="k"># Claude Code</span>
+claude mcp add iae -- .venv/bin/python -m engine.mcp_server</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <span lang="en">Every image on this page was made by the engine, with <code>tools/build_site.py</code>.</span>
+      <span lang="it">Ogni immagine di questa pagina è stata fatta dall'engine, con <code>tools/build_site.py</code>.</span>
+    </p>
+    <nav>
+      <a href="https://github.com/" id="gh3">GitHub</a>
+      <a href="assets/poster.pdf"><span lang="en">Poster PDF</span><span lang="it">Poster in PDF</span></a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // lingua: scelta salvata, altrimenti quella del browser
+  const root = document.documentElement;
+  const buttons = document.querySelectorAll(".langs button");
+  function setLang(l) {
+    root.dataset.lang = l; root.lang = l;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === l)));
+    try { localStorage.setItem("iae-lang", l); } catch (e) {}
+  }
+  let saved = null;
+  try { saved = localStorage.getItem("iae-lang"); } catch (e) {}
+  setLang(saved || ((navigator.language || "").toLowerCase().startsWith("it") ? "it" : "en"));
+  buttons.forEach((b) => b.addEventListener("click", () => setLang(b.dataset.set)));
+
+  // link al repository: si deduce da GitHub Pages (utente.github.io/repo)
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  if (m) {
+    const repo = location.pathname.split("/").filter(Boolean)[0] || "image-agentic-engine";
+    const url = `https://github.com/${m[1]}/${repo}`;
+    ["gh", "gh2", "gh3"].forEach((id) => { const a = document.getElementById(id); if (a) a.href = url; });
+    document.querySelectorAll("pre").forEach((p) => { p.innerHTML = p.innerHTML.replace("https://github.com/&lt;you&gt;/image-agentic-engine", url); });
+  }
+
+  // i piani del poster: un livello per piano, con id e modo di fusione veri (da layers.json)
+  const scene = document.getElementById("scene");
+  fetch("assets/layers.json").then((r) => r.json()).then((layers) => {
+    // la carta: fondo del documento più la sua grana (il primo livello)
+    const grain = layers[0] && layers[0].id.startsWith("texture") ? layers.shift() : null;
+    const paper = document.createElement("div");
+    paper.className = "plane paper"; paper.style.setProperty("--i", 0);
+    if (grain) {
+      paper.style.background = `#fff url(${grain.src}) center / cover`;
+      paper.innerHTML = `<div class="tag">${grain.id} <span>${grain.blend}</span></div>`;
+    }
+    scene.append(paper);
+    layers.forEach((l, i) => {
+      const d = document.createElement("div");
+      d.className = "plane"; d.style.setProperty("--i", i + 1);
+      const img = new Image(); img.src = l.src; img.alt = ""; img.width = 450; img.height = 600;
+      const tag = document.createElement("div");
+      tag.className = "tag";
+      tag.innerHTML = `${l.id} <span>${l.blend}</span>`;
+      d.append(img, tag);
+      scene.append(d);
+    });
+  }).catch(() => { document.getElementById("stack").classList.add("composed"); });
+
+  const stack = document.getElementById("stack"), toggle = document.getElementById("toggle");
+  const label = { en: ["Compose the layers", "Explode the layers"], it: ["Componi i livelli", "Separa i livelli"] };
+  toggle.addEventListener("click", () => {
+    const on = stack.classList.toggle("composed");
+    toggle.setAttribute("aria-pressed", String(on));
+    toggle.querySelector('[lang="en"]').textContent = label.en[on ? 1 : 0];
+    toggle.querySelector('[lang="it"]').textContent = label.it[on ? 1 : 0];
+  });
+
+  // il video parte da solo solo se chi guarda non ha chiesto meno movimento
+  const v = document.getElementById("motionVideo");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+    new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause())),
+      { threshold: 0.4 }).observe(v);
+  }
+})();
+</script>
+</body>
+</html>

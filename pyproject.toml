@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "image-agentic-engine"
+version = "0.22.0"
+description = "Editor di design a livelli, non distruttivo, usabile da agenti AI e da persone"
+requires-python = ">=3.10"
+dependencies = [
+  "pydantic>=2.6",
+  "numpy",
+  "pillow>=10",
+  "opencv-python-headless>=4.9",
+  "fastapi",
+  "uvicorn[standard]",
+  "websockets",
+  "httpx",
+  "mcp",
+  "skia-python",
+]
+
+[project.optional-dependencies]
+# scontorno del soggetto (cutout_subject): scarica anche il suo modello al primo uso
+cutout = ["rembg[cpu]"]
+# export video .mp4/.webm/.gif/.mov senza ffmpeg di sistema
+video = ["imageio-ffmpeg"]
+# tutto ciò che si installa con pip (Ghostscript per il CMYK e ComfyUI per il generativo restano a parte)
+all = ["rembg[cpu]", "imageio-ffmpeg"]
+dev = ["pytest", "pytest-timeout", "scikit-image"]
+gui-test = ["playwright"]
+
+[project.scripts]
+iae-server = "engine.server:main"
+iae-mcp = "engine.mcp_server:main"
+iae-migrate = "engine.migrate:main"
+iae-models = "engine.models:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["gui: test della GUI con un browser vero (playwright)", "slow: test lenti"]
+
+[tool.setuptools]
+packages = ["engine"]
+
+[tool.setuptools.package-data]
+engine = ["playbook.md"]

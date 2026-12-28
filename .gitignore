@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+progetti/
+export/
+.pytest_cache/
+
+# modelli: scaricati al primo uso (python -m engine.models)
+models/*.onnx
+# copie di sicurezza dei progetti
+*.iae/doc.json.bak
+*.iae/doc.v*.json
+
+# esempi: output generato
+examples/out/
+
+# file di lavoro di tools/build_site.py
+build/
+
+# appunti di lavoro, non fanno parte della release
+PIANO.md
